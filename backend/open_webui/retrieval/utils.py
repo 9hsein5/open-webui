@@ -929,6 +929,9 @@ async def agenerate_openai_batch_embeddings(
                 raise ValueError("Unexpected OpenAI embeddings response: missing 'data' key")
 
 
+from open_webui.utils.azure_identity import azure_openai_auth_headers
+
+
 def generate_azure_openai_batch_embeddings(
     model: str,
     texts: list[str],
@@ -948,7 +951,7 @@ def generate_azure_openai_batch_embeddings(
     for _ in range(5):
         headers = {
             'Content-Type': 'application/json',
-            'api-key': key,
+            **azure_openai_auth_headers(key),
         }
         if ENABLE_FORWARD_USER_INFO_HEADERS and user:
             headers = include_user_info_headers(headers, user)
@@ -989,7 +992,7 @@ async def agenerate_azure_openai_batch_embeddings(
 
     headers = {
         'Content-Type': 'application/json',
-        'api-key': key,
+        **azure_openai_auth_headers(key),
     }
     if ENABLE_FORWARD_USER_INFO_HEADERS and user:
         headers = include_user_info_headers(headers, user)

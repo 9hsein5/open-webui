@@ -162,7 +162,11 @@ class RDSIAMTokenAuth:
         self.host = url.host
         self.port = url.port or 5432
         self.username = url.username
+        # Azure Database for PostgreSQL uses Microsoft Entra access tokens
+        # (Managed Identity) as the password, instead of AWS RDS IAM tokens.
+        self.is_azure = self.host.endswith('.postgres.database.azure.com')
         self._client = None
+        self._azure_credential = None
         self._token: str | None = None
         self._expires_at = datetime.min.replace(tzinfo=timezone.utc)
 
@@ -174,18 +178,33 @@ class RDSIAMTokenAuth:
             self._client = boto3.client('rds')
         return self._client
 
+    def _get_azure_token(self) -> str:
+        # Microsoft Entra access token for Azure Database for PostgreSQL.
+        # DefaultAzureCredential picks the container's user-assigned Managed
+        # Identity when AZURE_CLIENT_ID is set.
+        from azure.identity import DefaultAzureCredential
+
+        if self._azure_credential is None:
+            self._azure_credential = DefaultAzureCredential()
+        token = self._azure_credential.get_token('https://ossrdbms-aad.database.windows.net/.default')
+        return token.token
+
     def get_password(self) -> str:
         now = datetime.now(timezone.utc)
         if self._token and now < self._expires_at:
             return self._token
 
-        self._token = self.client.generate_db_auth_token(
-            DBHostname=self.host,
-            Port=self.port,
-            DBUsername=self.username,
-        )
+        if self.is_azure:
+            self._token = self._get_azure_token()
+            log.info('Azure Entra database token refreshed; next refresh after %s', (now + self._refresh_after).isoformat())
+        else:
+            self._token = self.client.generate_db_auth_token(
+                DBHostname=self.host,
+                Port=self.port,
+                DBUsername=self.username,
+            )
+            log.info('AWS RDS IAM database token refreshed; next refresh after %s', (now + self._refresh_after).isoformat())
         self._expires_at = now + self._refresh_after
-        log.info('AWS RDS IAM database token refreshed; next refresh after %s', self._expires_at.isoformat())
         return self._token
 
 

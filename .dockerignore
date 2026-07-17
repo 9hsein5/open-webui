@@ -18,3 +18,14 @@ uploads
 **/*.db
 _test
 backend/data/*
+
+.git
+infra/.secret.*
+.azure
+
+# Not needed for the runtime image (Dockerfile copies only build/, backend/, CHANGELOG.md, package.json)
+static
+src
+test
+cypress
+**/*.map
