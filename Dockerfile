@@ -23,24 +23,14 @@ ARG BUILD_HASH=dev-build
 ARG UID=0
 ARG GID=0
 
-######## WebUI frontend ########
-FROM --platform=$BUILDPLATFORM node:22-alpine3.20 AS build
-ARG BUILD_HASH
-
-# Set Node.js options (heap limit Allocation failed - JavaScript heap out of memory)
-# ENV NODE_OPTIONS="--max-old-space-size=4096"
-
+######## WebUI frontend (prebuilt on host) ########
+# The SvelteKit frontend is built on the host (`npm run build`) and copied in.
+# This avoids a memory-heavy Node/vite build on small ACR/CI build agents.
+FROM alpine:3.20 AS build
 WORKDIR /app
-
-# to store git revision in build
-RUN apk add --no-cache git
-
-COPY package.json package-lock.json ./
-RUN npm ci --force
-
-COPY . .
-ENV APP_BUILD_HASH=${BUILD_HASH}
-RUN npm run build
+COPY build /app/build
+COPY CHANGELOG.md /app/CHANGELOG.md
+COPY package.json /app/package.json
 
 ######## WebUI backend ########
 FROM python:3.11-slim-bookworm AS base

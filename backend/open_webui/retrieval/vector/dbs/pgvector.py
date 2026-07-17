@@ -107,6 +107,14 @@ class PgvectorClient(VectorDBBase):
             else:
                 engine = create_engine(PGVECTOR_DB_URL, pool_pre_ping=True)
 
+            # PGVECTOR_DB_URL defaults to DATABASE_URL, which for Managed
+            # Identity is a passwordless connection string. Attach the same
+            # IAM/Entra token authentication used by the main engine so this
+            # dedicated engine can connect (otherwise: "no password supplied").
+            from open_webui.internal.db import enable_iam_token_auth
+
+            enable_iam_token_auth(engine)
+
             SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, expire_on_commit=False)
             self.session = scoped_session(SessionLocal)
 

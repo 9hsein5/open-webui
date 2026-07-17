@@ -311,3 +311,10 @@ cypress/videos
 cypress/screenshots
 .vscode/settings.json
 .cptr
+
+# local deployment secrets
+infra/.secret.*
+
+# Azure deployment (Bicep IaC + automation) — kept local, not published
+infra/
+.azure/

@@ -18,3 +18,7 @@ uploads
 **/*.db
 _test
 backend/data/*
+
+.git
+infra/.secret.*
+.azure
