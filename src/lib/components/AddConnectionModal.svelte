@@ -423,6 +423,7 @@
 												bind:value={key}
 												placeholder={$i18n.t('API Key')}
 												required={false}
+												allowCopy={true}
 											/>
 										{:else if auth_type === 'none'}
 											<div class={`text-xs self-center translate-y-[1px] text-gray-500`}>

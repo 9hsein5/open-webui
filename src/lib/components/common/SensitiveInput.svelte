@@ -2,6 +2,7 @@
 	const i18n = getContext('i18n');
 	import { getContext } from 'svelte';
 	import { v4 as uuidv4 } from 'uuid';
+	import { copyToClipboard } from '$lib/utils';
 	export let id = `password-input-${uuidv4()}`;
 	export let value: string = '';
 	export let placeholder = '';
@@ -17,8 +18,23 @@
 	export let name: string | undefined = undefined;
 	let className = '';
 	export { className as class };
+	export let allowCopy = false;
 
 	let show = false;
+	let copied = false;
+
+	const copyHandler = async () => {
+		if (!value) {
+			return;
+		}
+		const success = await copyToClipboard(value);
+		if (success) {
+			copied = true;
+			setTimeout(() => {
+				copied = false;
+			}, 1500);
+		}
+	};
 
 	$: outerClass =
 		variant === 'settings'
@@ -52,6 +68,47 @@
 		disabled={readOnly}
 		{autocomplete}
 	/>
+	{#if allowCopy}
+		<button
+			class={buttonClass}
+			type="button"
+			aria-label={$i18n.t('Copy to clipboard')}
+			on:click={(e) => {
+				e.preventDefault();
+				copyHandler();
+			}}
+		>
+			{#if copied}
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					viewBox="0 0 16 16"
+					fill="currentColor"
+					aria-hidden="true"
+					class="size-4"
+				>
+					<path
+						fill-rule="evenodd"
+						d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z"
+						clip-rule="evenodd"
+					/>
+				</svg>
+			{:else}
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					viewBox="0 0 16 16"
+					fill="currentColor"
+					aria-hidden="true"
+					class="size-4"
+				>
+					<path
+						fill-rule="evenodd"
+						d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h.014A2.25 2.25 0 0 1 6.25 1h3.5a2.25 2.25 0 0 1 2.236 2ZM6.25 2.5a.75.75 0 0 0-.75.75V4h5v-.75a.75.75 0 0 0-.75-.75h-3.5Z"
+						clip-rule="evenodd"
+					/>
+				</svg>
+			{/if}
+		</button>
+	{/if}
 	<button
 		class={buttonClass}
 		type="button"
