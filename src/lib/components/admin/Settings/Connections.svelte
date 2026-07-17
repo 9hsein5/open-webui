@@ -7,7 +7,9 @@
 	import { getOllamaConfig, updateOllamaConfig } from '$lib/apis/ollama';
 	import { getOpenAIConfig, updateOpenAIConfig, getOpenAIModels } from '$lib/apis/openai';
 	import { getModels as _getModels, getBackendConfig } from '$lib/apis';
-	import { getConnectionsConfig, setConnectionsConfig } from '$lib/apis/configs';
+	import { getConnectionsConfig, setConnectionsConfig, getConfigUpdatedAt } from '$lib/apis/configs';
+
+	import dayjs from 'dayjs';
 
 	import { config, models, settings, user } from '$lib/stores';
 
@@ -46,6 +48,7 @@
 	let ENABLE_OLLAMA_API: null | boolean = null;
 
 	let connectionsConfig: any = null;
+	let configUpdatedAt: any = {};
 
 	let pipelineUrls: Record<string, boolean> = {};
 	let showAddOpenAIConnectionModal = false;
@@ -152,6 +155,9 @@
 				})(),
 				(async () => {
 					connectionsConfig = await getConnectionsConfig(localStorage.token);
+				})(),
+				(async () => {
+					configUpdatedAt = (await getConfigUpdatedAt(localStorage.token)) ?? {};
 				})()
 			]);
 
@@ -232,6 +238,14 @@
 					/>
 				</AdminSettingRow>
 
+				{#if configUpdatedAt['openai.api_configs']}
+					<div class="text-xs text-gray-500 dark:text-gray-400 -mt-1 mb-2">
+						{$i18n.t('Last updated')}: {dayjs(configUpdatedAt['openai.api_configs'] * 1000).format(
+							'dddd, YYYY-MM-DD HH:mm'
+						)}
+					</div>
+				{/if}
+
 				{#if ENABLE_OPENAI_API}
 					<div>
 						<div class="mb-2 flex items-center justify-between gap-4">
@@ -289,6 +303,14 @@
 						}}
 					/>
 				</AdminSettingRow>
+
+				{#if configUpdatedAt['ollama.api_configs']}
+					<div class="text-xs text-gray-500 dark:text-gray-400 -mt-1 mb-2">
+						{$i18n.t('Last updated')}: {dayjs(configUpdatedAt['ollama.api_configs'] * 1000).format(
+							'dddd, YYYY-MM-DD HH:mm'
+						)}
+					</div>
+				{/if}
 
 				{#if ENABLE_OLLAMA_API}
 					<div>
